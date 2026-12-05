@@ -1442,3 +1442,22 @@ test('backup file name stays within the filesystem name limit', function (?strin
     'file backup without prefix' => [null, BackupType::FILE],
     'database backup with prefix' => [str_repeat('p', 50), BackupType::DATABASE],
 ]);
+
+test('extract archive defaults owner to the server ssh user', function () {
+    SSH::fake();
+    $this->server->update(['ssh_user' => 'ubuntu']);
+
+    $this->server->os()->extractArchive('/tmp/backup.tar.gz', '/home/ubuntu/restored');
+
+    SSH::assertExecutedContains("chown 'ubuntu:ubuntu'");
+    SSH::assertNotExecutedContains('vito:vito');
+});
+
+test('extract archive keeps an explicit owner', function () {
+    SSH::fake();
+    $this->server->update(['ssh_user' => 'ubuntu']);
+
+    $this->server->os()->extractArchive('/tmp/backup.tar.gz', '/home/ubuntu/restored', 'ubuntu:www');
+
+    SSH::assertExecutedContains("chown 'ubuntu:www'");
+});
